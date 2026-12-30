@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Tesla Sign-in Callback</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 40rem; margin: 0 auto; padding: 3rem 1.25rem; line-height: 1.5; }
+    h1 { font-size: 1.6rem; margin-bottom: .5rem; }
+    .box { padding: 1rem; border: 1px solid #8888; border-radius: .5rem; background: #8881; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; user-select: all; white-space: pre-wrap; margin: .5rem 0 1rem; }
+    .error { border-color: #c0392b; }
+    button { font: inherit; padding: .6rem 1.2rem; border: 0; border-radius: .5rem; background: #171a20; color: #fff; cursor: pointer; outline-offset: 2px; }
+    @media (prefers-color-scheme: dark) { button { background: #f4f4f4; color: #171a20; } }
+    .label { font-weight: 600; margin: 1.5rem 0 0; }
+    .note { opacity: .8; font-size: .9rem; margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Tesla Sign-in Callback</h1>
+    <p id="message">This page displays the result of a Tesla sign-in.</p>
+    <section id="error-section" hidden>
+      <p class="label">Error</p>
+      <div id="error" class="box error" role="alert"></div>
+    </section>
+    <section id="code-section" hidden>
+      <p class="label">Authorization code</p>
+      <div id="code" class="box"></div>
+      <button id="copy" type="button">Copy code</button>
+      <span id="copy-status" role="status"></span>
+    </section>
+    <section id="state-section" hidden>
+      <p class="label">State</p>
+      <div id="state" class="box"></div>
+    </section>
+    <p id="note" class="note" hidden>Your authorization code is private. Only share it to complete your own Tesla connection. This page keeps it in your browser and does not send it anywhere.</p>
+    <noscript><p>Enable JavaScript to view the sign-in result.</p></noscript>
+  </main>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var code = params.get("code");
+      var state = params.get("state");
+      var error = params.get("error");
+      var description = params.get("error_description");
+
+      function $(id) { return document.getElementById(id); }
+      if (error) {
+        $("error").textContent = error + (description ? ": " + description : "");
+        $("error-section").hidden = false;
+        $("message").textContent = "Tesla sign-in did not complete.";
+      } else if (code) {
+        $("code").textContent = code;
+        $("code-section").hidden = false;
+        $("note").hidden = false;
+        $("message").textContent = "Tesla authorized the connection. Copy the authorization code below to finish setup.";
+      }
+      if (state) {
+        $("state").textContent = state;
+        $("state-section").hidden = false;
+      }
+      if (window.location.search) {
+        try { window.history.replaceState(null, "", window.location.pathname); } catch (e) {}
+      }
+
+      function fallbackCopy(text) {
+        var area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        var ok = false;
+        try { ok = document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(area);
+        return ok;
+      }
+      function copied(ok) {
+        $("copy-status").textContent = ok ? " Copied." : " Could not copy automatically. Select the code and copy it manually.";
+      }
+      $("copy").addEventListener("click", function () {
+        if (!code) return;
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(code).then(function () { copied(true); }, function () { copied(fallbackCopy(code)); });
+        } else {
+          copied(fallbackCopy(code));
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
